@@ -32,7 +32,7 @@ public class SortingController : MonoBehaviour
 
     public bool TryPick(SortableBlock block)
     {
-        if (!autoMode)
+        if (block == null || robotArm == null || robotArm.gripper == null || !autoMode)
             return false;
 
         if (busy)
@@ -67,6 +67,14 @@ public class SortingController : MonoBehaviour
         yield return MoveTo(RobotArm.Pose.PickBlock);
 
         Rigidbody body = block.GetComponent<Rigidbody>();
+        if (body == null)
+        {
+            busy = false;
+            activeBlock = null;
+            StartNextBlock();
+            yield break;
+        }
+
         body.isKinematic = true;
         // Interpolation makes a kinematic body render one physics step behind its parent,
         // which is what pulled the carried block away from the gripper.

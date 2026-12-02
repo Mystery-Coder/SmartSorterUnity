@@ -80,6 +80,9 @@ public class FactorySettings : MonoBehaviour
 
     public void Apply()
     {
+        if (robotArm == null || blockSpawner == null || sortingController == null)
+            return;
+
         robotArm.jointRotationSpeed = jointRotationSpeed;
         robotArm.elbow.localPosition = new Vector3(0f, upperLinkLength, 0f);
         robotArm.wrist.localPosition = new Vector3(0f, lowerLinkLength, 0f);
@@ -115,9 +118,12 @@ public class FactorySettings : MonoBehaviour
             conveyor.autoMode = true;
         }
 
-        bounceMaterial.bounciness = bounciness;
-        bounceMaterial.dynamicFriction = friction;
-        bounceMaterial.staticFriction = friction;
+        if (bounceMaterial != null)
+        {
+            bounceMaterial.bounciness = bounciness;
+            bounceMaterial.dynamicFriction = friction;
+            bounceMaterial.staticFriction = friction;
+        }
         Physics.gravity = originalGravity * gravityScale;
     }
 

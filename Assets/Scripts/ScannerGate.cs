@@ -44,7 +44,11 @@ public class ScannerGate : MonoBehaviour
 
         laser.useWorldSpace = true;
         laser.positionCount = 2;
-        laser.material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Standard");
+        if (shader != null)
+            laser.material = new Material(shader);
         laser.startWidth = 0.02f;
         laser.endWidth = 0.02f;
         laser.enabled = false;
@@ -75,10 +79,11 @@ public class ScannerGate : MonoBehaviour
 
         // Animate the laser sweeping across the gate.
         float t = 0f;
+        float duration = Mathf.Max(0.01f, scanDuration);
         laser.enabled = true;
         while (t < 1f)
         {
-            t += Time.deltaTime / scanDuration;
+            t += Time.deltaTime / duration;
             float z = Mathf.Lerp(-gateHalfWidth, gateHalfWidth, t);
             laser.SetPosition(0, new Vector3(gateX, gateBottomY, z));
             laser.SetPosition(1, new Vector3(gateX, gateTopY, z));
@@ -131,7 +136,11 @@ public class ScannerGate : MonoBehaviour
         }
 
         // Compute screen position.
-        Vector3 screenPos = Camera.main.WorldToScreenPoint(lastScannedBlock.transform.position + Vector3.up * 0.5f);
+        Camera camera = Camera.main;
+        if (camera == null)
+            return;
+
+        Vector3 screenPos = camera.WorldToScreenPoint(lastScannedBlock.transform.position + Vector3.up * 0.5f);
         if (screenPos.z <= 0f)
             return;
 

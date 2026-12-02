@@ -18,7 +18,9 @@ public class SortableBlock : MonoBehaviour
     public void SetColour(BlockColour colour, Material material)
     {
         blockColour = colour;
-        GetComponent<Renderer>().sharedMaterial = material;
+        Renderer renderer = GetComponent<Renderer>();
+        if (renderer != null && material != null)
+            renderer.sharedMaterial = material;
         gameObject.name = colour + " Block";
     }
 
@@ -57,7 +59,8 @@ public class SortableBlock : MonoBehaviour
             resolved = true;
             if (sortingController != null)
                 sortingController.RegisterWrongSort();
-            collision.collider.material = bounceMaterial;
+            if (bounceMaterial != null)
+                collision.collider.material = bounceMaterial;
             StartCoroutine(Flash(redMaterial));
         }
     }

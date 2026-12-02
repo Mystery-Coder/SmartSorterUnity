@@ -6,7 +6,9 @@ public class ArmCollisionDetector : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.collider.GetComponent<TableSurface>() != null || collision.collider.GetComponentInParent<BinZone>() != null)
+        if (sortingController != null &&
+            (collision.collider.GetComponent<TableSurface>() != null ||
+             collision.collider.GetComponentInParent<BinZone>() != null))
             sortingController.HandleArmHit();
     }
 }

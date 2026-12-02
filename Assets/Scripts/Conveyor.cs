@@ -26,12 +26,10 @@ public class Conveyor : MonoBehaviour
         if (stopped)
             return;
 
-        if (GetComponent<SortableBlock>()?.scanned != true)
-        {
-            Stop();
-            return;
-        }
-
+        // Blocks must keep moving until the scanner marks them as scanned. The
+        // scanner pauses the conveyor while scanning and resumes it afterwards.
+        // Stopping unscanned blocks here would leave every newly spawned block
+        // permanently stranded before it can reach the scanner trigger.
         body.MovePosition(body.position + Vector3.right * speed * Time.fixedDeltaTime);
         if (!pickupRequested && transform.position.x >= pickX)
         {
@@ -45,5 +43,10 @@ public class Conveyor : MonoBehaviour
     public void Stop()
     {
         stopped = true;
+    }
+
+    public void Resume()
+    {
+        stopped = false;
     }
 }
