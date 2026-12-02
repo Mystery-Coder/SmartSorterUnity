@@ -1,0 +1,293 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class SortingController : MonoBehaviour
+{
+    public RobotArm robotArm;
+    public Transform redBin;
+    public Transform greenBin;
+    public Transform blueBin;
+    public Material robotMetalMaterial;
+    public Material alertRedMaterial;
+    public float pauseBetweenPoses = 0.25f;
+    [HideInInspector] public bool autoMode = true;
+
+    private bool busy;
+    private bool recovering;
+    private int successfulSorts;
+    private int wrongSorts;
+    private int armHits;
+    private readonly Queue<SortableBlock> waitingBlocks = new();
+    private SortableBlock heldBlock;
+    private SortableBlock activeBlock;
+
+    public bool IsHoldingBlock => heldBlock != null;
+
+    // The gripper pivot sits above the finger tips; this keeps the block centred between them.
+    private static readonly Vector3 GraspOffset = new Vector3(0f, -0.08f, 0f);
+    private const float BinFloorTop = 0.2f;
+    private const float LowerIntoBinDuration = 0.3f;
+
+    public bool TryPick(SortableBlock block)
+    {
+        if (!autoMode)
+            return false;
+
+        if (busy)
+        {
+            if (!waitingBlocks.Contains(block))
+                waitingBlocks.Enqueue(block);
+            return true;
+        }
+
+        StartCoroutine(PickAndSort(block));
+        return true;
+    }
+
+    private void StartNextBlock()
+    {
+        while (waitingBlocks.Count > 0)
+        {
+            SortableBlock next = waitingBlocks.Dequeue();
+            if (next != null)
+            {
+                StartCoroutine(PickAndSort(next));
+                return;
+            }
+        }
+    }
+
+    private IEnumerator PickAndSort(SortableBlock block)
+    {
+        activeBlock = block;
+        busy = true;
+        yield return MoveTo(RobotArm.Pose.AboveBelt);
+        yield return MoveTo(RobotArm.Pose.PickBlock);
+
+        Rigidbody body = block.GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        // Interpolation makes a kinematic body render one physics step behind its parent,
+        // which is what pulled the carried block away from the gripper.
+        body.interpolation = RigidbodyInterpolation.None;
+        yield return CloseGripperToBlock(block);
+        AttachBlock(block);
+
+        Transform targetBin = BinFor(block.blockColour);
+        yield return MoveTo(BinPose(block.blockColour));
+        yield return MoveTo(RobotArm.Pose.Drop);
+
+        DetachBlock(block, false);
+        block.transform.rotation = Quaternion.identity;
+        // Lower the block into the bin instead of teleporting it down.
+        float halfHeight = block.transform.lossyScale.y * 0.5f;
+        Vector3 binRest = targetBin.position + Vector3.up * (BinFloorTop + halfHeight);
+        yield return LowerIntoBin(block, binRest);
+
+        // Settle the automatic pick in the chosen bin before the arm returns.
+        // Manual/wrong placements still use the physics collision reaction.
+        body.isKinematic = true;
+        body.useGravity = false;
+        block.ResolveInBin(targetBin.GetComponent<BinZone>());
+        yield return MoveTo(RobotArm.Pose.Home);
+        busy = false;
+        activeBlock = null;
+        StartNextBlock();
+    }
+
+    private IEnumerator MoveTo(RobotArm.Pose pose)
+    {
+        robotArm.SetPose(pose);
+        while (!robotArm.IsAtTarget())
+            yield return null;
+        yield return new WaitForSeconds(pauseBetweenPoses);
+    }
+
+    private IEnumerator CloseGripperToBlock(SortableBlock block)
+    {
+        Vector3 startPosition = block.transform.position;
+        Quaternion startRotation = block.transform.rotation;
+        const float grabDuration = 0.18f;
+        for (float t = 0f; t < grabDuration; t += Time.deltaTime)
+        {
+            float progress = t / grabDuration;
+            // Re-read the gripper every frame so a moving manual arm still grabs cleanly.
+            block.transform.position = Vector3.Lerp(startPosition, robotArm.gripper.TransformPoint(GraspOffset), progress);
+            block.transform.rotation = Quaternion.Slerp(startRotation, robotArm.gripper.rotation, progress);
+            yield return null;
+        }
+        block.transform.position = robotArm.gripper.TransformPoint(GraspOffset);
+        block.transform.rotation = robotArm.gripper.rotation;
+    }
+
+    private void AttachBlock(SortableBlock block)
+    {
+        Rigidbody body = block.GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        body.interpolation = RigidbodyInterpolation.None;
+        block.transform.SetParent(robotArm.gripper, true);
+        block.transform.localPosition = GraspOffset;
+        block.transform.localRotation = Quaternion.identity;
+        heldBlock = block;
+    }
+
+    private void DetachBlock(SortableBlock block, bool enablePhysics)
+    {
+        if (block == null)
+            return;
+
+        block.transform.SetParent(null, true);
+        if (heldBlock == block)
+            heldBlock = null;
+        if (enablePhysics)
+            EnablePhysics(block);
+    }
+
+    private static void EnablePhysics(SortableBlock block)
+    {
+        Rigidbody body = block.GetComponent<Rigidbody>();
+        body.isKinematic = false;
+        body.useGravity = true;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+    }
+
+    /// <summary>Grabs the closest free block within reach of the gripper (manual mode).</summary>
+    public bool TryGrabNearest(float range = 0.65f)
+    {
+        if (heldBlock != null || busy)
+            return false;
+
+        Vector3 graspPoint = robotArm.gripper.TransformPoint(GraspOffset);
+        SortableBlock nearest = null;
+        float bestSqr = range * range;
+        foreach (SortableBlock block in UnityEngine.Object.FindObjectsByType<SortableBlock>(FindObjectsSortMode.None))
+        {
+            if (block == null || block.IsResolved)
+                continue;
+
+            float sqr = (block.transform.position - graspPoint).sqrMagnitude;
+            if (sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                nearest = block;
+            }
+        }
+
+        if (nearest == null)
+            return false;
+
+        AttachBlock(nearest);
+        return true;
+    }
+
+    /// <summary>Releases the held block so physics and the bin/table reactions take over.</summary>
+    public void ReleaseHeld()
+    {
+        if (heldBlock == null)
+            return;
+
+        DetachBlock(heldBlock, true);
+    }
+
+    /// <summary>Stops the automatic cycle without moving the arm (used when entering manual mode).</summary>
+    public void CancelAutoCycle()
+    {
+        StopAllCoroutines();
+        waitingBlocks.Clear();
+        busy = false;
+        if (heldBlock != null)
+            DetachBlock(heldBlock, true);
+        else if (activeBlock != null)
+            EnablePhysics(activeBlock);
+        activeBlock = null;
+    }
+
+    /// <summary>Prepares the arm for automatic sorting after manual control.</summary>
+    public void EnterAutoMode()
+    {
+        if (heldBlock != null)
+            DetachBlock(heldBlock, true);
+        robotArm.SetPose(RobotArm.Pose.Home);
+    }
+
+    private IEnumerator LowerIntoBin(SortableBlock block, Vector3 target)
+    {
+        Vector3 start = block.transform.position;
+        for (float t = 0f; t < LowerIntoBinDuration; t += Time.deltaTime)
+        {
+            block.transform.position = Vector3.Lerp(start, target, t / LowerIntoBinDuration);
+            yield return null;
+        }
+        block.transform.position = target;
+    }
+
+    private RobotArm.Pose BinPose(SortableBlock.BlockColour colour)
+    {
+        return colour == SortableBlock.BlockColour.Red ? RobotArm.Pose.AboveRedBin
+            : colour == SortableBlock.BlockColour.Green ? RobotArm.Pose.AboveGreenBin
+            : RobotArm.Pose.AboveBlueBin;
+    }
+
+    private Transform BinFor(SortableBlock.BlockColour colour)
+    {
+        return colour == SortableBlock.BlockColour.Red ? redBin
+            : colour == SortableBlock.BlockColour.Green ? greenBin
+            : blueBin;
+    }
+
+    public void RegisterSuccessfulSort() => successfulSorts++;
+    public void RegisterWrongSort() => wrongSorts++;
+
+    public void ResetSorting()
+    {
+        StopAllCoroutines();
+        if (heldBlock != null)
+            DetachBlock(heldBlock, true);
+        activeBlock = null;
+        waitingBlocks.Clear();
+        busy = false;
+        robotArm.motionEnabled = true;
+        robotArm.SetPose(RobotArm.Pose.Home);
+    }
+
+    public void HandleArmHit()
+    {
+        if (recovering)
+            return;
+
+        armHits++;
+        StopAllCoroutines();
+        waitingBlocks.Clear();
+        StartCoroutine(ReturnHomeAfterHit());
+    }
+
+    private IEnumerator ReturnHomeAfterHit()
+    {
+        recovering = true;
+        busy = false;
+        robotArm.motionEnabled = false;
+        SetGripperMaterial(alertRedMaterial);
+        yield return new WaitForSeconds(1f);
+        SetGripperMaterial(robotMetalMaterial);
+        robotArm.motionEnabled = true;
+        robotArm.SetPose(RobotArm.Pose.Home);
+        recovering = false;
+    }
+
+    private void SetGripperMaterial(Material material)
+    {
+        foreach (Renderer renderer in robotArm.gripper.GetComponentsInChildren<Renderer>())
+            renderer.sharedMaterial = material;
+    }
+
+    private void OnGUI()
+    {
+        GUI.Box(new Rect(Screen.width - 230f, 12f, 218f, 96f), "Collision Counter");
+        GUI.Label(new Rect(Screen.width - 215f, 40f, 195f, 20f), "Successful sorts: " + successfulSorts);
+        GUI.Label(new Rect(Screen.width - 215f, 60f, 195f, 20f), "Wrong sorts: " + wrongSorts);
+        GUI.Label(new Rect(Screen.width - 215f, 80f, 195f, 20f), "Arm hits: " + armHits);
+    }
+}
