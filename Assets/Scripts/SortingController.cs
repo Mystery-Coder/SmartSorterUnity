@@ -25,11 +25,27 @@ public class SortingController : MonoBehaviour
     private readonly Queue<SortableBlock> waitingBlocks = new();
     private SortableBlock heldBlock;
     private SortableBlock activeBlock;
+    private FactorySettings factorySettings;
 
     private void Awake()
     {
         if (orderManager == null)
             orderManager = FindAnyObjectByType<OrderManager>();
+        factorySettings = FindAnyObjectByType<FactorySettings>();
+    }
+
+    private void Update()
+    {
+        if (factorySettings == null)
+            factorySettings = FindAnyObjectByType<FactorySettings>();
+        if (factorySettings == null || autoMode == factorySettings.autoMode)
+            return;
+
+        autoMode = factorySettings.autoMode;
+        if (autoMode)
+            EnterAutoMode();
+        else
+            CancelAutoCycle();
     }
 
     public bool IsHoldingBlock => heldBlock != null;

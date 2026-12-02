@@ -98,6 +98,12 @@ public class FactorySettings : MonoBehaviour
         Apply();
     }
 
+    private void Update()
+    {
+        // Keep inspector and runtime slider changes live while the factory runs.
+        Apply();
+    }
+
     public void Apply()
     {
         if (robotArm == null || blockSpawner == null || sortingController == null)
@@ -158,6 +164,12 @@ public class FactorySettings : MonoBehaviour
             bounceMaterial.dynamicFriction = friction;
             bounceMaterial.staticFriction = friction;
         }
+
+        // Apply these last so live UI/Inspector changes cannot be overwritten.
+        sortingController.autoMode = autoMode;
+        foreach (Conveyor conveyor in FindObjectsByType<Conveyor>())
+            if (!conveyor.IsSideRoute)
+                conveyor.speed = conveyorSpeed;
         Physics.gravity = originalGravity * gravityScale;
     }
 
