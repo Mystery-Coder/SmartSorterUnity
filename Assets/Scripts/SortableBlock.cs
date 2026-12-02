@@ -11,6 +11,7 @@ public class SortableBlock : MonoBehaviour
     [HideInInspector] public PhysicsMaterial bounceMaterial;
 
     private bool resolved;
+    public bool scanned;
 
     public bool IsResolved => resolved;
 

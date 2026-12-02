@@ -21,4 +21,7 @@ public class BlockInfo : MonoBehaviour
 
     [Tooltip("Defective blocks always go to the reject bin.")]
     public bool defective;
+
+    /// <summary>Human‑readable description of this block (e.g. "CUBE · RED · LARGE").</summary>
+    public string Describe() => $"{shape} · {blockColor} · {blockSize}";
 }

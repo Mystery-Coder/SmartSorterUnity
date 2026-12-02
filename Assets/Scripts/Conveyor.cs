@@ -26,6 +26,12 @@ public class Conveyor : MonoBehaviour
         if (stopped)
             return;
 
+        if (GetComponent<SortableBlock>()?.scanned != true)
+        {
+            Stop();
+            return;
+        }
+
         body.MovePosition(body.position + Vector3.right * speed * Time.fixedDeltaTime);
         if (!pickupRequested && transform.position.x >= pickX)
         {
