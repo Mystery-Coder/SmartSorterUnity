@@ -34,6 +34,10 @@ public class RobotArm : MonoBehaviour
 
     private void Start()
     {
+        // Keep manual controls working even if the scene reference is missing.
+        if (factorySettings == null)
+            factorySettings = FindAnyObjectByType<FactorySettings>();
+
         SetPose(targetPose);
     }
 

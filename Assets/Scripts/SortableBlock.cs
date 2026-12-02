@@ -53,7 +53,7 @@ public class SortableBlock : MonoBehaviour
         {
             resolved = true;
             sortingController.RegisterWrongSort();
-            GetComponent<Collider>().material = bounceMaterial;
+            collision.collider.material = bounceMaterial;
             StartCoroutine(Flash(redMaterial));
         }
     }

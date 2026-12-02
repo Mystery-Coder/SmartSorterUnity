@@ -126,6 +126,9 @@ public class SortingController : MonoBehaviour
         body.isKinematic = true;
         body.useGravity = false;
         body.interpolation = RigidbodyInterpolation.None;
+        Conveyor conveyor = block.GetComponent<Conveyor>();
+        if (conveyor != null)
+            conveyor.Stop();
         block.transform.SetParent(robotArm.gripper, true);
         block.transform.localPosition = GraspOffset;
         block.transform.localRotation = Quaternion.identity;
@@ -144,14 +147,52 @@ public class SortingController : MonoBehaviour
             EnablePhysics(block);
     }
 
-    private static void EnablePhysics(SortableBlock block)
+    private void EnablePhysics(SortableBlock block)
     {
         Rigidbody body = block.GetComponent<Rigidbody>();
+        // The gripper moved the transform while the body was kinematic, so the body's
+        // internal position is stale. Copy the transform into the body before releasing.
+        Vector3 worldPosition = block.transform.position;
+        Quaternion worldRotation = block.transform.rotation;
         body.isKinematic = false;
+        body.position = worldPosition;
+        body.rotation = worldRotation;
         body.useGravity = true;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.linearVelocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
+        body.WakeUp();
+        Physics.SyncTransforms();
+
+        // This scene runs with zero global gravity, so give released blocks their own fall.
+        if (Physics.gravity.sqrMagnitude < 0.01f)
+        {
+            ConstantForce fall = block.GetComponent<ConstantForce>();
+            if (fall == null)
+                fall = block.gameObject.AddComponent<ConstantForce>();
+            fall.force = Vector3.down * 9.81f * body.mass;
+        }
+
+        // Wide blocks rest on the finger tips; let the block fall clear of the arm first.
+        Collider blockCollider = block.GetComponent<Collider>();
+        if (blockCollider != null)
+        {
+            foreach (Collider armCollider in robotArm.GetComponentsInChildren<Collider>())
+                if (armCollider != null)
+                    Physics.IgnoreCollision(blockCollider, armCollider, true);
+            StartCoroutine(RestoreArmCollisions(block, blockCollider));
+        }
+    }
+
+    private IEnumerator RestoreArmCollisions(SortableBlock block, Collider blockCollider)
+    {
+        yield return new WaitForSeconds(0.5f);
+        if (block == null || blockCollider == null)
+            yield break;
+
+        foreach (Collider armCollider in robotArm.GetComponentsInChildren<Collider>())
+            if (armCollider != null)
+                Physics.IgnoreCollision(blockCollider, armCollider, false);
     }
 
     /// <summary>Grabs the closest free block within reach of the gripper (manual mode).</summary>
@@ -163,7 +204,7 @@ public class SortingController : MonoBehaviour
         Vector3 graspPoint = robotArm.gripper.TransformPoint(GraspOffset);
         SortableBlock nearest = null;
         float bestSqr = range * range;
-        foreach (SortableBlock block in UnityEngine.Object.FindObjectsByType<SortableBlock>(FindObjectsSortMode.None))
+        foreach (SortableBlock block in UnityEngine.Object.FindObjectsByType<SortableBlock>()) // Unity 6 overload
         {
             if (block == null || block.IsResolved)
                 continue;

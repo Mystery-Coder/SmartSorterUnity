@@ -295,11 +295,25 @@ MonoBehaviour:
   redMaterial: {fileID: 2100000, guid: 84931d9dffb245e419aead8dc95b906b, type: 2}
   greenMaterial: {fileID: 2100000, guid: 50896a33364f3334e816f4b55a4e628b, type: 2}
   blueMaterial: {fileID: 2100000, guid: 62f9825070bcffb4bb14d8552de0ba52, type: 2}
+  defectiveMaterial: {fileID: 0}
   bounceMaterial: {fileID: 13400000, guid: a46bbd15981a2f24fb9a8374513b3c61, type: 2}
   blockSize: 0.45
   autoMode: 1
   spawnInterval: 3
   maxBlocks: 4
+  cubeWeight: 1
+  sphereWeight: 1
+  cylinderWeight: 1
+  redWeight: 1
+  greenWeight: 1
+  blueWeight: 1
+  smallWeight: 1
+  mediumWeight: 1
+  largeWeight: 1
+  smallScale: 0.6
+  mediumScale: 1
+  largeScale: 1.4
+  defectivePercent: 10
 --- !u!1 &35907807
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,9 +365,11 @@ MonoBehaviour:
   elbow: {fileID: 1741626347}
   wrist: {fileID: 626906046}
   gripper: {fileID: 579602348}
+  factorySettings: {fileID: 281614681}
   jointRotationSpeed: 90
   targetPose: 0
   motionEnabled: 1
+  selectedJoint: 1
 --- !u!54 &35907811
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -814,6 +830,19 @@ MonoBehaviour:
   spawnInterval: 3
   blockSize: 0.45
   maxBlocks: 4
+  cubeWeight: 1
+  sphereWeight: 1
+  cylinderWeight: 1
+  redWeight: 1
+  greenWeight: 1
+  blueWeight: 1
+  smallWeight: 1
+  mediumWeight: 1
+  largeWeight: 1
+  smallScale: 0.6
+  mediumScale: 1
+  largeScale: 1.4
+  defectivePercent: 10
   bounciness: 0.55
   friction: 0.4
   gravityScale: 1

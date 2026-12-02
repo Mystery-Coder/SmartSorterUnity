@@ -22,6 +22,34 @@ public class FactorySettings : MonoBehaviour
     [Range(1, 10), Tooltip("Maximum active blocks.")]
     public int maxBlocks = 4;
 
+    [Header("Block Attributes")]
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a cube.")]
+    public float cubeWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a sphere.")]
+    public float sphereWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a cylinder.")]
+    public float cylinderWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a red block.")]
+    public float redWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a green block.")]
+    public float greenWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a blue block.")]
+    public float blueWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a small block.")]
+    public float smallWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a medium block.")]
+    public float mediumWeight = 1f;
+    [Range(0f, 10f), Tooltip("Relative chance of spawning a large block.")]
+    public float largeWeight = 1f;
+    [Range(0.3f, 2f), Tooltip("Scale multiplier applied to a small block.")]
+    public float smallScale = 0.6f;
+    [Range(0.3f, 2f), Tooltip("Scale multiplier applied to a medium block.")]
+    public float mediumScale = 1f;
+    [Range(0.3f, 2f), Tooltip("Scale multiplier applied to a large block.")]
+    public float largeScale = 1.4f;
+    [Range(0f, 50f), Tooltip("Percentage of spawned blocks that are defective.")]
+    public float defectivePercent = 10f;
+
     [Header("Physics")]
     [Range(0f, 1f), Tooltip("Bounce used by wrong collision reactions.")]
     public float bounciness = 0.55f;
@@ -60,6 +88,19 @@ public class FactorySettings : MonoBehaviour
         blockSpawner.spawnInterval = spawnInterval;
         blockSpawner.maxBlocks = maxBlocks;
         blockSpawner.blockSize = blockSize;
+        blockSpawner.cubeWeight = cubeWeight;
+        blockSpawner.sphereWeight = sphereWeight;
+        blockSpawner.cylinderWeight = cylinderWeight;
+        blockSpawner.redWeight = redWeight;
+        blockSpawner.greenWeight = greenWeight;
+        blockSpawner.blueWeight = blueWeight;
+        blockSpawner.smallWeight = smallWeight;
+        blockSpawner.mediumWeight = mediumWeight;
+        blockSpawner.largeWeight = largeWeight;
+        blockSpawner.smallScale = smallScale;
+        blockSpawner.mediumScale = mediumScale;
+        blockSpawner.largeScale = largeScale;
+        blockSpawner.defectivePercent = defectivePercent;
         blockSpawner.autoMode = true;
         sortingController.pauseBetweenPoses = pauseBetweenPickCycles;
         sortingController.autoMode = autoMode;
