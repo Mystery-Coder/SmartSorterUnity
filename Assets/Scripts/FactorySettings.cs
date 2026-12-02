@@ -64,9 +64,18 @@ public class FactorySettings : MonoBehaviour
     [Range(0f, 2f), Tooltip("Pause after each arm pose.")]
     public float pauseBetweenPickCycles = 0.25f;
 
+    [Header("Customer Orders")]
+    [Range(1, 3), Tooltip("Number of different lines generated in each customer order.")]
+    public int orderSize = 2;
+    [Range(1, 5), Tooltip("Number of open customer orders maintained at once.")]
+    public int orderCount = 3;
+    [Range(15f, 120f), Tooltip("Seconds before an open customer order becomes late and fails.")]
+    public float orderTimeLimit = 45f;
+
     public RobotArm robotArm;
     public BlockSpawner blockSpawner;
     public SortingController sortingController;
+    public OrderManager orderManager;
     public PhysicsMaterial bounceMaterial;
 
     private Vector3 originalGravity;
@@ -107,6 +116,13 @@ public class FactorySettings : MonoBehaviour
         blockSpawner.autoMode = true;
         sortingController.pauseBetweenPoses = pauseBetweenPickCycles;
         sortingController.autoMode = autoMode;
+        if (orderManager == null)
+            orderManager = FindAnyObjectByType<OrderManager>();
+        if (orderManager != null)
+        {
+            sortingController.orderManager = orderManager;
+            orderManager.ApplySettings(this);
+        }
         if (lastAutoMode && !autoMode)
             sortingController.CancelAutoCycle();
         else if (!lastAutoMode && autoMode)
@@ -130,6 +146,8 @@ public class FactorySettings : MonoBehaviour
     public void ResetFactory()
     {
         sortingController.ResetSorting();
+        if (orderManager != null)
+            orderManager.ResetOrders();
         foreach (SortableBlock block in FindObjectsByType<SortableBlock>())
             Destroy(block.gameObject);
         blockSpawner.ResetTimer();

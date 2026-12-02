@@ -24,13 +24,20 @@ public class FactoryRuntimeUI : MonoBehaviour
             y += 30f;
         }
 
-        bool auto = GUI.Toggle(new Rect(25f, y, 190f, 22f), settings.autoMode, "Auto mode");
+        bool auto = GUI.Toggle(new Rect(25f, y, 210f, 22f), settings.autoMode, "Auto sorting (orders)");
         if (auto != settings.autoMode)
         {
             settings.autoMode = auto;
             settings.Apply();
         }
         y += 30f;
+        Color previousGuiColor = GUI.color;
+        GUI.color = settings.autoMode ? Color.green : Color.red;
+        GUI.Label(new Rect(25f, y, 230f, 20f), settings.autoMode
+            ? "AUTO SORTING: ON"
+            : "AUTO SORTING: OFF");
+        GUI.color = previousGuiColor;
+        y += 24f;
         if (!settings.autoMode)
         {
             GUI.Label(new Rect(25f, y, 210f, 20f), "Joint " + settings.robotArm.selectedJoint + " | 1-4, A/D or arrows");

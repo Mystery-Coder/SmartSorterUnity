@@ -7,6 +7,8 @@ public class Conveyor : MonoBehaviour
     public float speed = 1.1f;
     [Tooltip("Blocks ask the sorter to pick them at this world X coordinate.")]
     public float pickX = 0.7f;
+    [Tooltip("Non-matching blocks are sent to recycling at this world X coordinate.")]
+    public float recycleX = 2.8f;
     public SortingController sortingController;
     [HideInInspector] public bool autoMode = true;
 
@@ -34,8 +36,24 @@ public class Conveyor : MonoBehaviour
         if (!pickupRequested && transform.position.x >= pickX)
         {
             pickupRequested = true;
-            if (sortingController != null && sortingController.autoMode)
-                sortingController.TryPick(GetComponent<SortableBlock>());
+            if (sortingController == null)
+            {
+                Stop();
+            }
+            else if (!sortingController.autoMode)
+            {
+                // Preserve the existing manual workflow: stop at the pick zone.
+                Stop();
+            }
+            else if (sortingController.TryPick(GetComponent<SortableBlock>()))
+            {
+                Stop();
+            }
+        }
+
+        if (pickupRequested && transform.position.x >= recycleX)
+        {
+            sortingController?.RecycleBlock(GetComponent<SortableBlock>());
             Stop();
         }
     }

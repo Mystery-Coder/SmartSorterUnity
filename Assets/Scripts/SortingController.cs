@@ -6,6 +6,7 @@ public class SortingController : MonoBehaviour
 {
     public RobotArm robotArm;
     public RuleManager ruleManager;
+    public OrderManager orderManager;
     public Transform redBin;
     public Transform greenBin;
     public Transform blueBin;
@@ -23,6 +24,12 @@ public class SortingController : MonoBehaviour
     private SortableBlock heldBlock;
     private SortableBlock activeBlock;
 
+    private void Awake()
+    {
+        if (orderManager == null)
+            orderManager = FindAnyObjectByType<OrderManager>();
+    }
+
     public bool IsHoldingBlock => heldBlock != null;
 
     // The gripper pivot sits above the finger tips; this keeps the block centred between them.
@@ -33,6 +40,9 @@ public class SortingController : MonoBehaviour
     public bool TryPick(SortableBlock block)
     {
         if (block == null || robotArm == null || robotArm.gripper == null || !autoMode)
+            return false;
+
+        if (orderManager != null && !orderManager.TryClaimBlock(block))
             return false;
 
         if (busy)
@@ -124,6 +134,8 @@ public class SortingController : MonoBehaviour
         body.isKinematic = true;
         body.useGravity = false;
         block.ResolveInBin(targetZone);
+        if (orderManager != null)
+            orderManager.RegisterDelivered(block);
         yield return MoveTo(RobotArm.Pose.Home);
         busy = false;
         activeBlock = null;
@@ -324,6 +336,15 @@ public class SortingController : MonoBehaviour
     public void RegisterSuccessfulSort() => successfulSorts++;
     public void RegisterWrongSort() => wrongSorts++;
 
+    public void RecycleBlock(SortableBlock block)
+    {
+        if (block == null || block.IsResolved)
+            return;
+        if (orderManager != null)
+            orderManager.RegisterRecycled(block);
+        Destroy(block.gameObject);
+    }
+
     /// <summary>True when this bin is the one the active rule chose for the block.</summary>
     public bool IsCorrectBin(SortableBlock block, BinZone bin)
     {
@@ -346,6 +367,8 @@ public class SortingController : MonoBehaviour
         activeBlock = null;
         waitingBlocks.Clear();
         busy = false;
+        if (orderManager != null)
+            orderManager.ResetOrders();
         robotArm.motionEnabled = true;
         robotArm.SetPose(RobotArm.Pose.Home);
     }

@@ -72,8 +72,10 @@ public class ScannerGate : MonoBehaviour
     /// <summary>Coroutine that runs the scan, animates the laser and adds a label.</summary>
     private System.Collections.IEnumerator ScanBlock(SortableBlock block)
     {
-        blockTransform = block.transform;
-        BlockInfo info = block.GetComponent<BlockInfo>();
+        // Cache the conveyor before yielding; the block may be recycled while scanning.
+        Conveyor conveyor = block != null ? block.GetComponentInParent<Conveyor>() : null;
+        blockTransform = block != null ? block.transform : null;
+        BlockInfo info = block != null ? block.GetComponent<BlockInfo>() : null;
         string desc = info != null ? info.Describe() : "UNKNOWN";
         bool defective = info != null && info.defective;
 
@@ -94,6 +96,14 @@ public class ScannerGate : MonoBehaviour
         laser.SetPosition(0, new Vector3(gateX, gateBottomY, -gateHalfWidth));
         laser.SetPosition(1, new Vector3(gateX, gateTopY, gateHalfWidth));
 
+        // A block can be recycled or reset while the scan coroutine is waiting.
+        if (block == null)
+        {
+            laser.enabled = false;
+            scanning = false;
+            yield break;
+        }
+
         // Mark the block as scanned.
         block.scanned = true;
 
@@ -109,12 +119,13 @@ public class ScannerGate : MonoBehaviour
         labelEndTime = Time.time + labelDuration;
 
         // Resume the conveyor after a brief pause so the label is visible.
-        var conveyor = blockTransform.GetComponentInParent<Conveyor>();
         if (conveyor != null)
         {
             yield return new WaitForSeconds(0.3f);
-            conveyor.Resume();
+            if (conveyor != null)
+                conveyor.Resume();
         }
+        laser.enabled = false;
 
         scanning = false;
     }

@@ -13,6 +13,10 @@ public class SortableBlock : MonoBehaviour
     private bool resolved;
     public bool scanned;
 
+    [HideInInspector] public bool orderClaimed;
+    [HideInInspector] public int claimedOrderId;
+    [HideInInspector] public int claimedOrderLineIndex;
+
     public bool IsResolved => resolved;
 
     public void SetColour(BlockColour colour, Material material)
