@@ -5,6 +5,7 @@ using UnityEngine;
 public class SortingController : MonoBehaviour
 {
     public RobotArm robotArm;
+    public RuleManager ruleManager;
     public Transform redBin;
     public Transform greenBin;
     public Transform blueBin;
@@ -73,8 +74,34 @@ public class SortingController : MonoBehaviour
         yield return CloseGripperToBlock(block);
         AttachBlock(block);
 
-        Transform targetBin = BinFor(block.blockColour);
-        yield return MoveTo(BinPose(block.blockColour));
+        BlockInfo info = block.GetComponent<BlockInfo>();
+        if (info == null)
+        {
+            // Safety net for hand-placed blocks: give them default attributes.
+            info = block.gameObject.AddComponent<BlockInfo>();
+            info.blockColor = (BlockInfo.BlockColor)(int)block.blockColour;
+            info.shape = BlockInfo.Shape.Cube;
+            info.blockSize = BlockInfo.BlockSize.Medium;
+        }
+
+        BinZone targetZone = ruleManager != null ? ruleManager.GetTargetBin(info) : null;
+        if (targetZone == null)
+        {
+            Transform fallback = BinFor(block.blockColour);
+            if (fallback != null)
+                targetZone = fallback.GetComponent<BinZone>();
+        }
+        if (targetZone == null)
+        {
+            DetachBlock(block, true);
+            busy = false;
+            activeBlock = null;
+            StartNextBlock();
+            yield break;
+        }
+
+        Transform targetBin = targetZone.transform;
+        yield return MoveTo(BinPose(targetZone));
         yield return MoveTo(RobotArm.Pose.Drop);
 
         DetachBlock(block, false);
@@ -88,7 +115,7 @@ public class SortingController : MonoBehaviour
         // Manual/wrong placements still use the physics collision reaction.
         body.isKinematic = true;
         body.useGravity = false;
-        block.ResolveInBin(targetBin.GetComponent<BinZone>());
+        block.ResolveInBin(targetZone);
         yield return MoveTo(RobotArm.Pose.Home);
         busy = false;
         activeBlock = null;
@@ -265,11 +292,18 @@ public class SortingController : MonoBehaviour
         block.transform.position = target;
     }
 
-    private RobotArm.Pose BinPose(SortableBlock.BlockColour colour)
+    private RobotArm.Pose BinPose(BinZone zone)
     {
-        return colour == SortableBlock.BlockColour.Red ? RobotArm.Pose.AboveRedBin
-            : colour == SortableBlock.BlockColour.Green ? RobotArm.Pose.AboveGreenBin
-            : RobotArm.Pose.AboveBlueBin;
+        if (zone == null)
+            return RobotArm.Pose.AboveRedBin;
+
+        return zone.slot switch
+        {
+            0 => RobotArm.Pose.AboveRedBin,
+            1 => RobotArm.Pose.AboveGreenBin,
+            2 => RobotArm.Pose.AboveBlueBin,
+            _ => RobotArm.Pose.AboveRejectBin
+        };
     }
 
     private Transform BinFor(SortableBlock.BlockColour colour)
@@ -281,6 +315,20 @@ public class SortingController : MonoBehaviour
 
     public void RegisterSuccessfulSort() => successfulSorts++;
     public void RegisterWrongSort() => wrongSorts++;
+
+    /// <summary>True when this bin is the one the active rule chose for the block.</summary>
+    public bool IsCorrectBin(SortableBlock block, BinZone bin)
+    {
+        if (block == null || bin == null)
+            return false;
+
+        BlockInfo info = block.GetComponent<BlockInfo>();
+        if (ruleManager == null || info == null)
+            return !bin.reject && bin.slot == (int)block.blockColour;
+
+        BinZone target = ruleManager.GetTargetBin(info);
+        return target != null && target.slot == bin.slot && target.reject == bin.reject;
+    }
 
     public void ResetSorting()
     {

@@ -11,6 +11,7 @@ public class RobotArm : MonoBehaviour
         AboveRedBin,
         AboveGreenBin,
         AboveBlueBin,
+        AboveRejectBin,
         Drop
     }
 
@@ -102,6 +103,8 @@ public class RobotArm : MonoBehaviour
             selectedBinBaseAngle = 180f;
         else if (pose == Pose.AboveBlueBin)
             selectedBinBaseAngle = 127f;
+        else if (pose == Pose.AboveRejectBin)
+            selectedBinBaseAngle = 270f;
 
         targetAngles = pose switch
         {
@@ -111,6 +114,7 @@ public class RobotArm : MonoBehaviour
             Pose.AboveRedBin => new[] { -127f, 50f, 20f, 80f },
             Pose.AboveGreenBin => new[] { 180f, 50f, 20f, 80f },
             Pose.AboveBlueBin => new[] { 127f, 50f, 20f, 80f },
+            Pose.AboveRejectBin => new[] { 270f, 50f, 20f, 80f },
             Pose.Drop => new[] { selectedBinBaseAngle, 74f, 0f, 106f },
             _ => new[] { 0f, 0f, 0f, 0f }
         };

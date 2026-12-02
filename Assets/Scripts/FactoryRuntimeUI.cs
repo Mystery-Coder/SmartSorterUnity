@@ -4,13 +4,26 @@ public class FactoryRuntimeUI : MonoBehaviour
 {
     public FactorySettings settings;
 
+    private GUIStyle binLabelStyle;
+
     private void OnGUI()
     {
-        GUI.Box(new Rect(12f, 12f, 245f, 250f), "Factory Controls");
+        GUI.Box(new Rect(12f, 12f, 245f, 280f), "Factory Controls");
         float y = 42f;
         settings.conveyorSpeed = Slider("Conveyor", settings.conveyorSpeed, 0.2f, 3f, ref y);
         settings.jointRotationSpeed = Slider("Arm speed", settings.jointRotationSpeed, 20f, 180f, ref y);
         settings.spawnInterval = Slider("Spawn interval", settings.spawnInterval, 1f, 8f, ref y);
+
+        RuleManager rules = settings.sortingController != null ? settings.sortingController.ruleManager : null;
+        if (rules != null)
+        {
+            GUI.Label(new Rect(25f, y, 70f, 20f), "Sort by:");
+            int mode = GUI.Toolbar(new Rect(95f, y, 160f, 22f), (int)rules.mode, new[] { "Colour", "Shape", "Size" });
+            if (mode != (int)rules.mode)
+                rules.SetMode((SortMode)mode);
+            y += 30f;
+        }
+
         bool auto = GUI.Toggle(new Rect(25f, y, 190f, 22f), settings.autoMode, "Auto mode");
         if (auto != settings.autoMode)
         {
@@ -37,7 +50,47 @@ public class FactoryRuntimeUI : MonoBehaviour
         }
         if (GUI.Button(new Rect(25f, y, 210f, 26f), "Reset Factory"))
             settings.ResetFactory();
+
+        if (rules != null)
+            DrawBinLabels(rules);
+
         settings.Apply();
+    }
+
+    // Screen-space labels sit above each bin and change with the active rule.
+    private void DrawBinLabels(RuleManager rules)
+    {
+        Camera camera = Camera.main;
+        if (camera == null)
+            return;
+
+        if (rules.modeBins != null)
+        {
+            for (int i = 0; i < rules.modeBins.Length; i++)
+                DrawBinLabel(camera, rules.modeBins[i], rules.LabelForSlot(i));
+        }
+        DrawBinLabel(camera, rules.rejectBin, "REJECT");
+    }
+
+    private void DrawBinLabel(Camera camera, BinZone bin, string text)
+    {
+        if (bin == null)
+            return;
+
+        Vector3 screen = camera.WorldToScreenPoint(bin.transform.position + Vector3.up * 1.55f);
+        if (screen.z <= 0f)
+            return;
+
+        Rect rect = new Rect(screen.x - 40f, Screen.height - screen.y - 11f, 80f, 22f);
+        if (binLabelStyle == null)
+        {
+            binLabelStyle = new GUIStyle(GUI.skin.box)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+        }
+        GUI.Box(rect, text, binLabelStyle);
     }
 
     private float Slider(string label, float value, float min, float max, ref float y)

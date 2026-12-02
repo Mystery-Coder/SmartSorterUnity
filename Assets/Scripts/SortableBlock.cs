@@ -27,14 +27,16 @@ public class SortableBlock : MonoBehaviour
             return;
 
         resolved = true;
-        if (bin.blockColour == blockColour)
+        bool correct = sortingController != null && sortingController.IsCorrectBin(this, bin);
+        if (correct)
         {
             sortingController.RegisterSuccessfulSort();
             StartCoroutine(FlashAndDestroy(greenMaterial));
         }
         else
         {
-            sortingController.RegisterWrongSort();
+            if (sortingController != null)
+                sortingController.RegisterWrongSort();
             StartCoroutine(Flash(redMaterial));
         }
     }
@@ -52,7 +54,8 @@ public class SortableBlock : MonoBehaviour
         else if (collision.collider.GetComponent<TableSurface>() != null)
         {
             resolved = true;
-            sortingController.RegisterWrongSort();
+            if (sortingController != null)
+                sortingController.RegisterWrongSort();
             collision.collider.material = bounceMaterial;
             StartCoroutine(Flash(redMaterial));
         }
