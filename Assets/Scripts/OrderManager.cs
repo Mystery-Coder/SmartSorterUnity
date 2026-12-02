@@ -97,6 +97,19 @@ public class OrderManager : MonoBehaviour
             activeOrders.RemoveAt(activeOrders.Count - 1);
     }
 
+    /// <summary>Returns whether any open order still needs this exact block.</summary>
+    public bool IsNeeded(BlockInfo block)
+    {
+        if (block == null || block.defective)
+            return false;
+
+        foreach (CustomerOrder order in activeOrders)
+            foreach (OrderLine line in order.lines)
+                if (line.HasSpace && Matches(line, block))
+                    return true;
+        return false;
+    }
+
     /// <summary>Claims the earliest-deadline line that matches a scanned, non-defective block.</summary>
     public bool TryClaimBlock(SortableBlock block)
     {
@@ -206,11 +219,13 @@ public class OrderManager : MonoBehaviour
         return line.shape == info.shape && line.colour == info.blockColor && line.size == info.blockSize;
     }
 
+
+
     private void OnGUI()
     {
         // Keep orders to the lower-left so the factory and arm remain visible.
         const float panelX = 12f;
-        const float panelY = 365f;
+        const float panelY = 440f;
         const float panelWidth = 440f;
         GUI.Box(new Rect(panelX, panelY, panelWidth, 230f), "Customer Orders");
         float y = panelY + 30f;

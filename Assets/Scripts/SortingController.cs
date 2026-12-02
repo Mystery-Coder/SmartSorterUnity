@@ -20,6 +20,8 @@ public class SortingController : MonoBehaviour
     private int successfulSorts;
     private int wrongSorts;
     private int armHits;
+    private int rejected;
+    private int overflowed;
     private readonly Queue<SortableBlock> waitingBlocks = new();
     private SortableBlock heldBlock;
     private SortableBlock activeBlock;
@@ -31,6 +33,7 @@ public class SortingController : MonoBehaviour
     }
 
     public bool IsHoldingBlock => heldBlock != null;
+    public int DivertedCount => rejected + overflowed;
 
     // The gripper pivot sits above the finger tips; this keeps the block centred between them.
     private static readonly Vector3 GraspOffset = new Vector3(0f, -0.08f, 0f);
@@ -335,6 +338,8 @@ public class SortingController : MonoBehaviour
 
     public void RegisterSuccessfulSort() => successfulSorts++;
     public void RegisterWrongSort() => wrongSorts++;
+    public void RegisterRejected(SortableBlock block) => rejected++;
+    public void RegisterOverflowed(SortableBlock block) => overflowed++;
 
     public void RecycleBlock(SortableBlock block)
     {
@@ -367,6 +372,11 @@ public class SortingController : MonoBehaviour
         activeBlock = null;
         waitingBlocks.Clear();
         busy = false;
+        successfulSorts = 0;
+        wrongSorts = 0;
+        armHits = 0;
+        rejected = 0;
+        overflowed = 0;
         if (orderManager != null)
             orderManager.ResetOrders();
         robotArm.motionEnabled = true;
@@ -405,9 +415,11 @@ public class SortingController : MonoBehaviour
 
     private void OnGUI()
     {
-        GUI.Box(new Rect(Screen.width - 230f, 12f, 218f, 96f), "Collision Counter");
-        GUI.Label(new Rect(Screen.width - 215f, 40f, 195f, 20f), "Successful sorts: " + successfulSorts);
-        GUI.Label(new Rect(Screen.width - 215f, 60f, 195f, 20f), "Wrong sorts: " + wrongSorts);
-        GUI.Label(new Rect(Screen.width - 215f, 80f, 195f, 20f), "Arm hits: " + armHits);
+        GUI.Box(new Rect(Screen.width - 250f, 12f, 238f, 138f), "Sorting Statistics");
+        GUI.Label(new Rect(Screen.width - 235f, 40f, 215f, 20f), "Successful sorts: " + successfulSorts);
+        GUI.Label(new Rect(Screen.width - 235f, 60f, 215f, 20f), "Wrong sorts: " + wrongSorts);
+        GUI.Label(new Rect(Screen.width - 235f, 80f, 215f, 20f), "Rejected: " + rejected);
+        GUI.Label(new Rect(Screen.width - 235f, 100f, 215f, 20f), "Overflowed: " + overflowed);
+        GUI.Label(new Rect(Screen.width - 235f, 120f, 215f, 20f), "Arm hits: " + armHits);
     }
 }

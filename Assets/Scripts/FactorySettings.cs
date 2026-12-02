@@ -72,6 +72,17 @@ public class FactorySettings : MonoBehaviour
     [Range(15f, 120f), Tooltip("Seconds before an open customer order becomes late and fails.")]
     public float orderTimeLimit = 45f;
 
+    [Header("Side Belt Routing")]
+    [Range(0.2f, 3f), Tooltip("Speed of the Reject belt after a diverter routes a block.")]
+    public float rejectBeltSpeed = 1.1f;
+    [Range(0.2f, 3f), Tooltip("Speed of the Overflow belt after a diverter routes a block.")]
+    public float overflowBeltSpeed = 1.1f;
+    [Range(30f, 360f), Tooltip("Diverter paddle rotation speed in degrees per second.")]
+    public float diverterRotationSpeed = 180f;
+    [Range(15f, 80f), Tooltip("Diverter paddle deflection angle in degrees.")]
+    public float diverterPushAngle = 55f;
+
+
     public RobotArm robotArm;
     public BlockSpawner blockSpawner;
     public SortingController sortingController;
@@ -130,8 +141,15 @@ public class FactorySettings : MonoBehaviour
         lastAutoMode = autoMode;
         foreach (Conveyor conveyor in FindObjectsByType<Conveyor>())
         {
-            conveyor.speed = conveyorSpeed;
+            if (!conveyor.IsSideRoute)
+                conveyor.speed = conveyorSpeed;
             conveyor.autoMode = true;
+        }
+        foreach (DiverterPaddle paddle in FindObjectsByType<DiverterPaddle>())
+        {
+            paddle.sideBeltSpeed = paddle.rejectBelt ? rejectBeltSpeed : overflowBeltSpeed;
+            paddle.rotationSpeed = diverterRotationSpeed;
+            paddle.pushAngle = diverterPushAngle;
         }
 
         if (bounceMaterial != null)

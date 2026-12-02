@@ -5,10 +5,11 @@ public class FactoryRuntimeUI : MonoBehaviour
     public FactorySettings settings;
 
     private GUIStyle binLabelStyle;
+    private GUIStyle sideBinLabelStyle;
 
     private void OnGUI()
     {
-        GUI.Box(new Rect(12f, 12f, 245f, 280f), "Factory Controls");
+        GUI.Box(new Rect(12f, 12f, 300f, 390f), "Factory Controls");
         float y = 42f;
         settings.conveyorSpeed = Slider("Conveyor", settings.conveyorSpeed, 0.2f, 3f, ref y);
         settings.jointRotationSpeed = Slider("Arm speed", settings.jointRotationSpeed, 20f, 180f, ref y);
@@ -24,7 +25,11 @@ public class FactoryRuntimeUI : MonoBehaviour
             y += 30f;
         }
 
-        bool auto = GUI.Toggle(new Rect(25f, y, 210f, 22f), settings.autoMode, "Auto sorting (orders)");
+        GUI.Label(new Rect(25f, y, 270f, 20f), "Reject / Overflow: demand-based");
+        GUI.Label(new Rect(25f, y + 20f, 270f, 20f), "Rules evaluated after scanner");
+        y += 48f;
+
+        bool auto = GUI.Toggle(new Rect(25f, y, 260f, 22f), settings.autoMode, "Auto sorting (orders)");
         if (auto != settings.autoMode)
         {
             settings.autoMode = auto;
@@ -60,6 +65,8 @@ public class FactoryRuntimeUI : MonoBehaviour
 
         if (rules != null)
             DrawBinLabels(rules);
+        DrawSideBinLabel("Stage5 Reject Bin", "REJECT BELT");
+        DrawSideBinLabel("Stage5 Overflow Bin", "OVERFLOW BELT");
 
         settings.Apply();
     }
@@ -76,7 +83,7 @@ public class FactoryRuntimeUI : MonoBehaviour
             for (int i = 0; i < rules.modeBins.Length; i++)
                 DrawBinLabel(camera, rules.modeBins[i], rules.LabelForSlot(i));
         }
-        DrawBinLabel(camera, rules.rejectBin, "REJECT");
+        DrawBinLabel(camera, rules.rejectBin, "RULE REJECT");
     }
 
     private void DrawBinLabel(Camera camera, BinZone bin, string text)
@@ -98,6 +105,30 @@ public class FactoryRuntimeUI : MonoBehaviour
             };
         }
         GUI.Box(rect, text, binLabelStyle);
+    }
+
+    private void DrawSideBinLabel(string objectName, string text)
+    {
+        Camera camera = Camera.main;
+        GameObject bin = GameObject.Find(objectName);
+        if (camera == null || bin == null)
+            return;
+
+        Vector3 screen = camera.WorldToScreenPoint(bin.transform.position + Vector3.up * 0.7f);
+        if (screen.z <= 0f)
+            return;
+
+        Rect rect = new Rect(screen.x - 65f, Screen.height - screen.y - 14f, 130f, 28f);
+        if (sideBinLabelStyle == null)
+        {
+            sideBinLabelStyle = new GUIStyle(GUI.skin.box)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                fontSize = 16
+            };
+        }
+        GUI.Box(rect, text, sideBinLabelStyle);
     }
 
     private float Slider(string label, float value, float min, float max, ref float y)
