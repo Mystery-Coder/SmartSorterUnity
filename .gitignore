@@ -45,6 +45,8 @@ crashlytics-build.properties
 # Local secrets / machine-specific config
 opencode.json
 opencode.jsonc
+.opencode/
+skills/
 
 # OS
 .DS_Store
